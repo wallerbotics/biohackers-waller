@@ -1,32 +1,16 @@
 import React, { useContext } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import Drone from './../../img/drone.gif';
-import { Link } from 'react-router-dom';
 import { CarritoContext } from '../../context/ContextoCarrito';
-import { CarritoWidgetStyles } from './CarritoWidgetStyles'
-import { makeStyles } from '@material-ui/core';
-
-
-const useStyles = makeStyles((theme) => CarritoWidgetStyles(theme));
 
 export const CarritoWidget = () => {
-
-    const { productosCarrito, productosQuantity } = useContext(CarritoContext);
-
-    const classes = useStyles();
-
-    const DroneFlotante = () => {
-
-        return <div>
-            <Link to={`/carrito`} className={classes.link}>
-                <img src={Drone} className={classes.drone} alt='' />
-                <h2 className={classes.letras}>TU COMPRA ({productosQuantity})</h2>
-            </Link>
-        </div>
-    }
-
-    return (
-        productosCarrito.length !== 0 ?
-            <DroneFlotante />
-            : <></>
-    );
-}
+  const { productosQuantity } = useContext(CarritoContext);
+  const { pathname } = useLocation();
+  if (productosQuantity === 0 || pathname === '/carrito') return null;
+  return (
+    <Link to="/carrito" className="drone-widget" aria-label={`Ir al carrito, ${productosQuantity} productos`}>
+      <img src={Drone} alt="" />
+      <span>TU COMPRA ({productosQuantity})</span>
+    </Link>
+  );
+};

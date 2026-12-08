@@ -1,168 +1,100 @@
-import React, { useState, useContext } from 'react';
-import 'firebase/firestore';
-import { CarritoContext } from "./../context/ContextoCarrito";
-import { database, docIdFieldPath } from './../firebase/Firebase'
+import React, { useState, useContext, useEffect } from 'react';
+import { CarritoContext } from './../context/ContextoCarrito';
+import { database, docIdFieldPath } from './../firebase/Firebase';
 import { BuyerForm } from './../screens/BuyerForm/BuyerForm';
-import { OrderStyles } from './OrderStyles'
-import { makeStyles } from '@material-ui/core';
-import Waiting from './../img/waiting.gif'
-import { Dialog, DialogContent } from '@material-ui/core';
+import Waiting from './../img/waiting.gif';
 
-const ordensCollection = database.collection("ordens");
-const productosCollection = database.collection("productos");
+const ordensCollection = database.collection('ordens');
+const productosCollection = database.collection('productos');
 
-const useStyles = makeStyles((theme) => OrderStyles(theme));
+export const Order = ({ totalPrice }) => {
+  const { productosCarrito, clear } = useContext(CarritoContext);
+  const [open, setOpen] = useState(false);
+  const [estado, setEstado] = useState('form'); // form | enviando | ok | sinStock | error
+  const [sinStock, setSinStock] = useState([]);
+  const [ordenId, setOrdenId] = useState('');
 
-const addOrdenDocumento = (orden) => {
-    return ordensCollection.add(orden);
-}
+  const cerrar = () => {
+    if (estado === 'ok') clear();
+    setOpen(false);
+    setEstado('form');
+    setSinStock([]);
+    setOrdenId('');
+  };
 
-const getProductosByCarritoArray = (items) => {
-    return productosCollection.where(docIdFieldPath, 'in', items.map(i => i.item.id)).get();
-}
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape' && estado !== 'enviando') cerrar(); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  });
 
-const batch = () => { return database.batch() };
-
-
-export const Order = props => {
-
-    const classes = useStyles();
-
-    const { totalPrice } = props;
-    const { productosCarrito, clear } = useContext(CarritoContext);
-
-    const [openOrdenDialog, setOpenOrdenDialog] = useState(false);
-    const [mostrarFormulario, setMostrarFormulario] = useState(true);
-    const [ordenFinalizada, setOrdenFinalizada] = useState(false);
-    const [ordenError, setOrdenError] = useState(false);
-
-    const [arraySinStock, setArraySinStock] = useState([]);
-    const [ordenId, setOrdenId] = useState();
-
-
-    const handleOpenOrden = () => {
-        setOpenOrdenDialog(true);
-    };
-
-    const handleCloseOrden = () => {
-        if (ordenFinalizada && !ordenError) {
-            clear();
-        }
-        setOpenOrdenDialog(false);
-        setMostrarFormulario(true);
-        setOrdenFinalizada(false);
-        setOrdenError(false);
-        setArraySinStock([]);
-        setOrdenId();
-    };
-
-    const generarOrden = (comprador) => {
-        const date = new Date();
-        let newProductosCarrito = [];
-        productosCarrito.forEach(productoAgregado => {
-            let data = {
-                id: productoAgregado.item.id,
-                title: productoAgregado.item.title,
-                price: productoAgregado.item.price,
-                quantity: productoAgregado.quantity
-            }
-            newProductosCarrito.push(data);
-        });
-
-        const nuevaOrden = {
-            comprador: comprador,
-            items: newProductosCarrito,
-            date: date,
-            total: totalPrice
-        }
-        return nuevaOrden;
+  const comprar = async (comprador) => {
+    setEstado('enviando');
+    try {
+      const ids = productosCarrito.map((p) => p.item.id);
+      const snap = await productosCollection.where(docIdFieldPath, 'in', ids).get();
+      const batch = database.batch();
+      const faltantes = [];
+      snap.docs.forEach((doc) => {
+        const pedido = productosCarrito.find((p) => p.item.id === doc.id);
+        const { stock = 0, title } = doc.data();
+        if (stock >= pedido.quantity) batch.update(doc.ref, { stock: stock - pedido.quantity });
+        else faltantes.push({ id: doc.id, title, cantidad: pedido.quantity, stock });
+      });
+      if (faltantes.length) { setSinStock(faltantes); setEstado('sinStock'); return; }
+      await batch.commit();
+      const ref = await ordensCollection.add({
+        comprador,
+        items: productosCarrito.map(({ item, quantity }) => ({ id: item.id, title: item.title, price: item.price, quantity })),
+        date: new Date(),
+        total: totalPrice,
+      });
+      setOrdenId(ref.id);
+      setEstado('ok');
+    } catch (e) {
+      setEstado('error');
     }
+  };
 
-    const addNuevaOrden = (comprador) => {
-        const nuevaOrden = generarOrden(comprador);
-        try {
-            addOrdenDocumento(nuevaOrden).then((docRef) => {
-                setOrdenId(docRef.id);
-            })
-
-                .catch((error) => {
-                    alert("No se pudo agregar el documento: ", error);
-                });
-
-        } catch (error) {
-            alert("Error al agregar a la base de datos Firebase:", error);
-        }
-    }
-
-
-    const addOrdenYActualizarStock = (comprador) => {
-        const newBatch = batch();
-        setMostrarFormulario(false);
-        let outOfStock = [];
-        getProductosByCarritoArray(productosCarrito).then((querySnapshot) => {
-            querySnapshot.docs.forEach((docSnapshot, index) => {
-                const productData = docSnapshot.data();
-                const cantidad = productosCarrito[index].quantity;
-                if (productData.stock >= cantidad) {
-                    newBatch.update(docSnapshot.ref, { 'stock': productData.stock - cantidad });
-                } else {
-                    outOfStock.push({ id: docSnapshot.id, cantidad: cantidad, ...productData });
-                }
-            })
-
-            if (outOfStock.length === 0) {
-                newBatch.commit().then(() => {
-                    addNuevaOrden(comprador);
-                });
-            } else {
-                setArraySinStock(outOfStock);
-                setOrdenError(true);
-            }
-        }).finally(() => {
-            setOrdenFinalizada(true);
-        });
-    }
-
-    return (
+  return (
+    <>
+      <div className="cart-total">
+        <span className="sum">TOTAL: ${totalPrice}</span>
         <div>
-            <div className={classes.carritoTotal}>
-                <h4 className={classes.total}>Total del carrito: ${totalPrice}</h4>
-                <button className={classes.cancelar} onClick={clear}><p className={classes.letrasBoton}>Cancelar Compra</p></button>
-                <button className={classes.generar} onClick={handleOpenOrden}><p className={classes.letrasBoton}>Generar Orden de Compra</p></button>
-            </div>
-            <Dialog className={classes.dialog} onClose={handleCloseOrden} open={openOrdenDialog}>
-                <DialogContent className={classes.dialogContent}>
-                    {
-                        mostrarFormulario ? <BuyerForm addOrden={addOrdenYActualizarStock} totalPrice={totalPrice} ended={!mostrarFormulario} /> : <></>
-                    }
-
-                    {
-                        (ordenFinalizada && ordenError) ? <>
-                            <h1 className={classes.letras}>No fue posible ejecutar la compra</h1>
-                            <h2 className={classes.letras}>Productos sin el stock pedido: </h2>
-                            <ul>
-                                {
-                                    arraySinStock.map((productoAgregado, i) => {
-                                        return (
-                                            <li key={i}>{productoAgregado.titulo} pedido por {productoAgregado.cantidad} unidades.</li>
-                                        );
-                                    })
-                                }
-                            </ul>
-                        </> : (ordenFinalizada && !ordenError) ? <>
-                            <div className={classes.header}>
-                                <h1 className={classes.letras}>¡TU COMPRA HA SIDO REALIZADA CON EXITO!</h1>
-                                <button className={classes.botonClose} onClick={handleCloseOrden}>
-                                    <p className={classes.cruz}>X</p>
-                                </button>
-                            </div>
-                            <img src={Waiting} className={classes.espera} alt='' />
-                            <h4 className={classes.letras}>AGUARDE LA LLEGADA DEL DRONE CON SU PRODUCTO</h4>
-                            <h3 className={classes.letras}>ID de compra: {ordenId}</h3>
-                        </> : <></>
-                    }
-                </DialogContent>
-            </Dialog>
+          <button type="button" className="btn8 red" onClick={clear}>VACIAR CARRITO</button>
+          <button type="button" className="btn8 green" onClick={() => setOpen(true)}>GENERAR ORDEN</button>
         </div>
-    );
-}
+      </div>
+
+      {open && (
+        <div className="modal-bg" onClick={(e) => { if (e.target === e.currentTarget && estado !== 'enviando') cerrar(); }}>
+          <div className="modal pixel-frame" role="dialog" aria-modal="true" aria-labelledby="orden-titulo">
+            <div className="modal-head">
+              <h2 id="orden-titulo">
+                {estado === 'ok' ? '¡COMPRA REALIZADA CON ÉXITO!' : estado === 'sinStock' ? 'NO FUE POSIBLE COMPRAR' : estado === 'error' ? 'ERROR DE CONEXIÓN' : 'DATOS DEL COMPRADOR'}
+              </h2>
+              {estado !== 'enviando' && <button type="button" className="btn8 red sm" aria-label="Cerrar" onClick={cerrar}>✕</button>}
+            </div>
+
+            {estado === 'form' && <BuyerForm addOrden={comprar} totalPrice={totalPrice} />}
+            {estado === 'enviando' && <div className="state loading" style={{ clipPath: 'none', boxShadow: 'none', background: 'none' }}><h2>TRANSMITIENDO ORDEN...</h2><div className="loader" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /><i /></div></div>}
+            {estado === 'ok' && (
+              <div className="success">
+                <img src={Waiting} alt="" />
+                <p style={{ color: 'var(--green)', lineHeight: 1.6 }}>AGUARDÁ LA LLEGADA DEL DRONE CON TU PRODUCTO</p>
+                <p className="id">ID DE COMPRA: {ordenId}</p>
+              </div>
+            )}
+            {estado === 'sinStock' && (
+              <ul style={{ color: 'var(--ink)', lineHeight: 1.8 }}>
+                {sinStock.map((p) => <li key={p.id}>{p.title}: PEDISTE {p.cantidad}, QUEDAN {p.stock}.</li>)}
+              </ul>
+            )}
+            {estado === 'error' && <p style={{ color: 'var(--muted)', lineHeight: 1.6 }}>NO SE PUDO REGISTRAR LA ORDEN EN LA BASE DE DATOS. VOLVÉ A INTENTAR MÁS TARDE.</p>}
+          </div>
+        </div>
+      )}
+    </>
+  );
+};

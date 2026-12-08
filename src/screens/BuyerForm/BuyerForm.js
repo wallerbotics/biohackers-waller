@@ -1,117 +1,47 @@
-import React, { useState, useEffect } from 'react';
-import { BuyerFormStyles } from './BuyerFormStyles'
-import { makeStyles } from '@material-ui/core';
+import React, { useState } from 'react';
 
-const useStyles = makeStyles((theme) => BuyerFormStyles(theme));
+const REGLAS = {
+  nombre: { re: /^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ][a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]*$/, msg: 'EL NOMBRE SOLO PUEDE TENER LETRAS' },
+  apellido: { re: /^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ][a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]*$/, msg: 'EL APELLIDO SOLO PUEDE TENER LETRAS' },
+  email: { re: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, msg: 'INGRESÁ UN CORREO VÁLIDO' },
+};
 
-class BuyerInfo {
-    constructor(nombre, apellido, email) {
-        this.nombre = nombre;
-        this.apellido = apellido;
-        this.email = email;
-    }
-}
+export const BuyerForm = ({ addOrden, totalPrice }) => {
+  const [datos, setDatos] = useState({ nombre: '', apellido: '', email: '', confirmacionEmail: '' });
+  const [tocado, setTocado] = useState({});
 
-const formInitialState = new BuyerInfo('', '', '');
+  const error = (campo) => {
+    if (campo === 'confirmacionEmail') return datos.confirmacionEmail !== datos.email ? 'LOS DOS CORREOS DEBEN COINCIDIR' : '';
+    return REGLAS[campo].re.test(datos[campo].trim()) ? '' : REGLAS[campo].msg;
+  };
+  const campos = ['nombre', 'apellido', 'email', 'confirmacionEmail'];
+  const valido = campos.every((c) => !error(c));
 
-const errorInitialState = { ...new BuyerInfo(false, false, false), confirmacionEmail: false };
+  const enviar = (e) => {
+    e.preventDefault();
+    setTocado({ nombre: true, apellido: true, email: true, confirmacionEmail: true });
+    if (valido) addOrden({ nombre: datos.nombre.trim(), apellido: datos.apellido.trim(), email: datos.email.trim() });
+  };
 
-const expresionesRegulares = new BuyerInfo(
-    /^[a-zA-ZáéíóúÁÉÍÓÚ][a-zA-ZáéíóúÁÉÍÓÚ \s]*$/,
-    /^[a-zA-ZáéíóúÁÉÍÓÚ][a-zA-ZáéíóúÁÉÍÓÚ \s]*$/,
-    /^[^\s@]+@[^\s@]+$/
-);
+  const input = (campo, label, type = 'text', auto) => (
+    <div className="field">
+      <label htmlFor={campo}>{label}</label>
+      <input id={campo} name={campo} type={type} autoComplete={auto} value={datos[campo]}
+        aria-invalid={tocado[campo] && !!error(campo)}
+        onChange={(e) => setDatos({ ...datos, [campo]: e.target.value })}
+        onBlur={() => setTocado({ ...tocado, [campo]: true })} />
+      {tocado[campo] && error(campo) && <span className="err">{error(campo)}</span>}
+    </div>
+  );
 
-export const BuyerForm = props => {
-
-    const classes = useStyles();
-    const { ended, addOrden, totalPrice } = props;
-    const [inputErrors, setInputErrors] = useState(errorInitialState);
-    const [dataDelComprador, setDataDelComprador] = useState(formInitialState);
-    const [formError, setFormError] = useState(false);
-
-    const validarCampos = e => {
-        const { name, value } = e.target;
-        const regExp = expresionesRegulares[name];
-        if (!regExp.test(value)) {
-            setInputErrors({ ...inputErrors, [name]: true });
-        } else {
-            setInputErrors({ ...inputErrors, [name]: false });
-            setDataDelComprador({
-                ...dataDelComprador,
-                [name]: value
-            });
-        }
-    }
-
-    const confirmarCorreo = e => {
-        const { name, value } = e.target;
-        if (dataDelComprador['email'].localeCompare(value) !== 0) {
-            setInputErrors({ ...inputErrors, [name]: true });
-        } else {
-            setInputErrors({ ...inputErrors, [name]: false });
-        }
-    }
-
-    const submitOrder = e => {
-        e.preventDefault();
-        let formValidation = true;
-        for (const prop in dataDelComprador) {
-            let regExp = expresionesRegulares[prop];
-            if (!regExp.test(dataDelComprador[prop])) {
-                formValidation = false;
-                break;
-            }
-        }
-        if (formValidation) {
-            setFormError(false);
-            addOrden(dataDelComprador);
-        } else {
-            setFormError(true);
-        }
-    }
-
-    useEffect(() => {
-        if (ended) {
-            setInputErrors(errorInitialState);
-            setDataDelComprador(formInitialState);
-        }
-    }, [ended]);
-
-    return (
-        <form onSubmit={submitOrder}>
-            <h3 className={classes.titulo}>RELLENE LOS CAMPOS</h3>
-            <input className={classes.input} placeholder="Ingresa tu nombre." name="nombre" label="Nombre" required onChange={validarCampos} />
-            <br></br>
-            {inputErrors['nombre'] ? <div className={classes.margin}><b className={classes.advertencia}>
-                El nombre solo debe estar compuesto por letras
-            </b></div> : <></>}
-            <br></br>
-            <input className={classes.input} placeholder="Ingresa tu apellido" name="apellido" label="Apellido" required onChange={validarCampos} />
-            <br></br>
-            {inputErrors['apellido'] ? <div className={classes.margin}><b className={classes.advertencia}>
-                El apellido solo debe estar compuesto por letras
-            </b></div> : <></>}
-            <br></br>
-            <input className={classes.input} placeholder="Introducí tu email." name="email" label="Email" required onChange={validarCampos} />
-            <br></br>
-            {inputErrors['email'] ? <div className={classes.margin}><b className={classes.advertencia}>
-                Ingrese un correo electronico valido
-            </b></div> : <></>}
-            <br></br>
-            <input className={classes.input} placeholder="Confirmar Email." name="confirmacionEmail" required onChange={confirmarCorreo} />
-            <br></br>
-            {inputErrors['confirmacionEmail'] ? <div className={classes.margin}>
-                <b className={classes.advertencia}>
-                    Los dos correos deben coincidir
-                </b></div> : <></>}
-            <div className={classes.column}>
-                <h4 className={classes.total}>Total: ${totalPrice}</h4>
-                <button className={classes.confirmar} type='submit'>
-                    <p className={classes.letrasBoton}>CONFIRMAR PAGO</p>
-                </button>
-            </div>
-            {formError ? <div className={classes.margin}><b className={classes.advertencia}>Revise los datos del formulario.</b></div> : <></>}
-        </form>
-    );
-}
+  return (
+    <form onSubmit={enviar} noValidate>
+      {input('nombre', 'NOMBRE', 'text', 'given-name')}
+      {input('apellido', 'APELLIDO', 'text', 'family-name')}
+      {input('email', 'EMAIL', 'email', 'email')}
+      {input('confirmacionEmail', 'CONFIRMAR EMAIL', 'email', 'off')}
+      <div className="form-total">TOTAL: ${totalPrice}</div>
+      <button className="btn8 violet" type="submit">CONFIRMAR PAGO</button>
+    </form>
+  );
+};

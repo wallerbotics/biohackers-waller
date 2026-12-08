@@ -1,73 +1,46 @@
 import React, { useContext } from 'react';
-import { Order } from './../../order/Order'
-import { useHistory } from "react-router-dom";
-import { CarritoContext } from "./../../context/ContextoCarrito";
-import { CarritoStyles } from './CarritoStyles'
-import { makeStyles } from '@material-ui/core';
+import { Link } from 'react-router-dom';
+import { Order } from './../../order/Order';
+import { CarritoContext } from './../../context/ContextoCarrito';
+import RobotOnMars from './../../img/robotonmars.gif';
 
-const useStyles = makeStyles((theme) => CarritoStyles(theme));
-
-export const TablaDeProductos = () => {
-
-    const { productosCarrito, removeProducto } = useContext(CarritoContext);
-    const classes = useStyles();
-
-    return <>
-        <div className={classes.table}>
-            <table className={classes.tableShop}>
-                <thead>
-                    <tr>
-                        <th><h3 className={classes.letras}>Producto</h3></th>
-                        <th><h3 className={classes.letras}>Precio</h3></th>
-                        <th><h3 className={classes.letras}>Cantidad</h3></th>
-                        <th><h3 className={classes.letras}>Subtotal</h3></th>
-                    </tr>
-                </thead>
-
-                <tbody>
-                    {productosCarrito.map((item, i) => {
-
-                        return <tr key={i}>
-                            <td><h3 className={classes.letras}>{item.item.title}</h3></td>
-                            <td><h3 className={classes.letras}>{item.item.price}</h3></td>
-                            <td><h3 className={classes.letras}>{item.quantity}</h3></td>
-                            <td><h3 className={classes.letras}> ${item.quantity * item.item.price}</h3></td>
-                            <td><button className={classes.botonClose} onClick={e => removeProducto(item.item.id)}><h3 className={classes.cruz}>X</h3></button></td>
-                        </tr>
-                    })}
-                </tbody>
-            </table>
-        </div>
-    </>
-}
-
-const CarritoVacio = () => {
-
-    const classes = useStyles();
-    const history = useHistory();
-
-    return <>
-        <h3 className={classes.letras}>NO HAY PRODUCTOS EN EL CARRITO :(</h3>
-        <div>
-            <button className={classes.volver} onClick={() => history.push(`/biohackers-waller`)}><p className={classes.letrasBoton}>Volver al inicio</p></button>
-        </div>
-    </>
-}
+const TablaDeProductos = () => {
+  const { productosCarrito, removeProducto } = useContext(CarritoContext);
+  return (
+    <table className="cart-table">
+      <thead><tr><th>PRODUCTO</th><th>PRECIO</th><th>CANTIDAD</th><th>SUBTOTAL</th><th><span className="sr-only">QUITAR</span></th></tr></thead>
+      <tbody>
+        {productosCarrito.map(({ item, quantity }) => (
+          <tr key={item.id} className="reveal">
+            <td className="t" data-label="PRODUCTO">{item.title}</td>
+            <td data-label="PRECIO">${item.price}</td>
+            <td data-label="CANTIDAD">{quantity}</td>
+            <td className="sub" data-label="SUBTOTAL">${quantity * item.price}</td>
+            <td data-label=""><button type="button" className="btn8 red sm" aria-label={`Quitar ${item.title}`} onClick={() => removeProducto(item.id)}>✕</button></td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+};
 
 export const Carrito = () => {
-
-    const classes = useStyles();
-    const { productosCarrito, subtotal } = useContext(CarritoContext);
-
-
-    return (
-        <div className={classes.containerCarrito}>
-            {productosCarrito.length === 0 ? (<CarritoVacio/>) : (
-                <div>
-                    <TablaDeProductos productosCarrito={productosCarrito} subtotal={subtotal} />
-                    <Order totalPrice={subtotal} />
-                </div>
-            )}
+  const { productosCarrito, subtotal } = useContext(CarritoContext);
+  return (
+    <section className="cart pixel-frame">
+      <h1>TU CARRITO</h1>
+      {productosCarrito.length === 0 ? (
+        <div className="empty">
+          <p style={{ color: 'var(--green)' }}>NO HAY PRODUCTOS EN EL CARRITO :(</p>
+          <img src={RobotOnMars} alt="" />
+          <Link to="/" className="btn8">VOLVER AL CATÁLOGO</Link>
         </div>
-    );
-}
+      ) : (
+        <>
+          <TablaDeProductos />
+          <Order totalPrice={subtotal} />
+        </>
+      )}
+    </section>
+  );
+};

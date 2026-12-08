@@ -1,47 +1,29 @@
-import React, { createContext, useState } from 'react';
+import React, { createContext, useMemo, useState } from 'react';
 
 export const CarritoContext = createContext();
 
-export const CarritoComponentContext = props => {
+export const CarritoComponentContext = (props) => {
+  const [productosCarrito, setProductosCarrito] = useState([]);
 
-    const [productosCarrito, setProductosCarrito] = useState([]);
-    const [subtotal, setSubtotal] = useState(0);
-    const [productosQuantity, setProductosQuantity] = useState(0);
+  const addProducto = ({ item, quantity }) => {
+    setProductosCarrito((prev) => {
+      const existe = prev.find((p) => p.item.id === item.id);
+      if (existe) return prev.map((p) => (p.item.id === item.id ? { ...p, quantity: p.quantity + quantity } : p));
+      return [...prev, { item, quantity }];
+    });
+  };
 
-    const addProducto = productoAgregado => {
-        setSubtotal(subtotal + (productoAgregado.item.price * productoAgregado.quantity))
-        setProductosQuantity(productosQuantity + productoAgregado.quantity)
-        if (productosCarrito.find(productoCarrito => productoCarrito.item.id === productoAgregado.item.id)) {
-            const actualizarProducto = productosCarrito.map((productoCarrito) => {
-                const cantidadTotal = productoCarrito.quantity + productoAgregado.quantity;
-                if (productoCarrito.item.id === productoAgregado.item.id) {
-                    return { ...productoCarrito, quantity: cantidadTotal };
-                }
-                return {productoCarrito}
-            })
-            setProductosCarrito(actualizarProducto)
-        } else {
-            setProductosCarrito(productosAgregados => [...productosAgregados, productoAgregado]);
-        }
-    }
+  const removeProducto = (id) => setProductosCarrito((prev) => prev.filter((p) => p.item.id !== id));
+  const clear = () => setProductosCarrito([]);
 
-    const removeProducto = id => {
-        const selectRemoveProducto = productosCarrito.find(productoCarrito => productoCarrito.item.id === id);
-        setSubtotal(subtotal - (selectRemoveProducto.item.price * selectRemoveProducto.quantity))
-        setProductosQuantity(productosQuantity - selectRemoveProducto.quantity)
-        setProductosCarrito(productosCarrito.filter((item) => item.item.id !== id));
-    }
+  const { subtotal, productosQuantity } = useMemo(() => productosCarrito.reduce(
+    (acc, p) => ({ subtotal: acc.subtotal + p.item.price * p.quantity, productosQuantity: acc.productosQuantity + p.quantity }),
+    { subtotal: 0, productosQuantity: 0 },
+  ), [productosCarrito]);
 
-    const clear = () => {
-        setProductosCarrito([]);
-        setSubtotal(0);
-        setProductosQuantity(0);
-    }
-
-
-    return (
+  return (
     <CarritoContext.Provider value={{ addProducto, removeProducto, subtotal, clear, productosCarrito, productosQuantity }}>
-        {props.children}
+      {props.children}
     </CarritoContext.Provider>
-    );
-}
+  );
+};

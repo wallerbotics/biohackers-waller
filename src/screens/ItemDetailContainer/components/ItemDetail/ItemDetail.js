@@ -1,63 +1,45 @@
 import React, { useState, useContext } from 'react';
-import { Grid } from '@material-ui/core';
-import CardMedia from '@material-ui/core/CardMedia';
 import { Counter } from './../../../ItemCounter/ItemCounter';
-import { ItemDetailStyles } from './ItemDetailStyles'
-import { CarritoContext } from "./../../../../context/ContextoCarrito"
-import { BotonCompraFinal } from './../BotonCompraFinal/BotonCompraFinal'
-import { makeStyles } from '@material-ui/core';
-
-const useStyles = makeStyles((theme) => ItemDetailStyles(theme));
+import { CarritoContext } from './../../../../context/ContextoCarrito';
+import { BotonCompraFinal } from './../BotonCompraFinal/BotonCompraFinal';
 
 export const ItemDetail = ({ producto }) => {
+  const [agregado, setAgregado] = useState(false);
+  const { addProducto, productosCarrito, removeProducto } = useContext(CarritoContext);
+  const { id, title, description, price, stock = 0, pictureUrl } = producto;
 
-    const classes = useStyles();
-    const [cantidad, setCantidad] = useState(0);
-    const [click, setClick] = useState(false);
-    const { addProducto, clear } = useContext(CarritoContext);
+  const enCarrito = (productosCarrito.find((p) => p.item.id === id) || {}).quantity || 0;
+  const disponible = Math.max(stock - enCarrito, 0);
+  const barras = Math.min(stock, 20);
 
-    const { title, description, price, stock, pictureUrl } = producto;
+  const onAdd = (cantidad) => {
+    if (cantidad < 1) return;
+    addProducto({ item: producto, quantity: cantidad });
+    setAgregado(true);
+  };
 
-    const onAdd = cantidad => {
-        setCantidad(cantidad);
-        setClick(true);
-        addProducto({ item: producto, quantity: cantidad });
-    }
+  const cancelar = () => {
+    removeProducto(id);
+    setAgregado(false);
+  };
 
-    const clickCancelar = () => {
-        setClick(false);
-        clear();
-    }
-
-
-    return (
-        <div>
-            <Grid container
-                direction="row"
-                justify="center"
-                alignItems="center"
-                spacing={2}>
-                <Grid item xs={12} lg={4}>
-                    <CardMedia
-                        component="img"
-                        image={pictureUrl}
-                        title={title}
-                        alt={title}
-                    />
-                </Grid>
-                <Grid item xs={12} lg={4}>
-                    <h3 className={classes.title}>{title}</h3>
-                    <h3 className={classes.description}>{description}</h3>
-                    <h4 className={classes.price}>${price}</h4>
-                    {
-                        click ?
-                            <BotonCompraFinal className={classes.botones} clickCancelar={clickCancelar} />
-                            :
-                            <Counter stock={stock} initial={1} cantidad={cantidad} agregarProductos={onAdd} />
-                    }
-                    <h3 className={classes.stock}>{stock} UNIDADES EN STOCK</h3>
-                </Grid>
-            </Grid>
+  return (
+    <article className="detail pixel-frame reveal">
+      <div className="thumb"><img src={pictureUrl} alt={title} /></div>
+      <div>
+        <h1>{title}</h1>
+        <p className="desc">{description}</p>
+        <div className="price">${price}</div>
+        {agregado
+          ? <BotonCompraFinal clickCancelar={cancelar} />
+          : <Counter stock={disponible} initial={1} agregarProductos={onAdd} />}
+        <div className="stock">
+          {stock} UNIDADES EN STOCK{enCarrito > 0 ? ` · ${enCarrito} EN TU CARRITO` : ''}
+          <div className="stock-bar" aria-hidden="true">
+            {Array.from({ length: barras }, (_, i) => <i key={i} className={i < Math.round((disponible / Math.max(stock, 1)) * barras) ? 'on' : ''} />)}
+          </div>
         </div>
-    );
-}
+      </div>
+    </article>
+  );
+};

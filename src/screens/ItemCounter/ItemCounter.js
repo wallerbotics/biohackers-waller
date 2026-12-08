@@ -1,40 +1,19 @@
-import React, { useState } from "react";
-import { ItemCounterStyles } from './ItemCounterStyles'
-import { makeStyles } from '@material-ui/core';
+import React, { useEffect, useState } from 'react';
 
-const useStyles = makeStyles((theme) => ItemCounterStyles(theme));
+export const Counter = ({ stock, initial = 1, agregarProductos }) => {
+  const [count, setCount] = useState(Math.min(initial, stock));
+  useEffect(() => { setCount((c) => Math.min(Math.max(c, stock > 0 ? 1 : 0), stock)); }, [stock]);
 
-export const Counter = props => {
-
-    const classes = useStyles();
-
-    const { stock, initial, cantidad, agregarProductos } = props;
-
-    const [count, setCount] = useState(initial > cantidad ? initial : cantidad);
-
-    const handleIncrement = () => {
-
-        if (count !== stock) {
-            setCount(count + 1);
-        }
-    };
-
-    const handleDecrement = () => {
-
-        if (count > 0) {
-            setCount(count - 1);
-        }
-    };
-
-    return (
-        <div className={classes.contador}>
-            <div className={classes.sumarYRestar}>
-                <button onClick={handleDecrement} className={classes.boton}><b className={classes.signo}>-</b></button>
-                <h3 className={classes.numero}>{count}</h3>
-                <button onClick={handleIncrement} className={classes.boton}><b className={classes.signo}>+</b></button>
-            </div>
-            <button className={classes.agregar} onClick={() => agregarProductos(count)} disabled={stock === 0 ? true : false}><h3 className={classes.letrasBoton}>AGREGAR AL CARRITO</h3></button>
-            {count === stock}
-        </div>
-    );
-}
+  return (
+    <>
+      <div className="counter">
+        <button type="button" className="btn8 cyan" aria-label="Restar uno" onClick={() => setCount(Math.max(count - 1, 1))} disabled={count <= 1}>−</button>
+        <span className="qty" aria-live="polite">{count}</span>
+        <button type="button" className="btn8 cyan" aria-label="Sumar uno" onClick={() => setCount(Math.min(count + 1, stock))} disabled={count >= stock}>+</button>
+      </div>
+      <button type="button" className="btn8" onClick={() => agregarProductos(count)} disabled={stock === 0 || count === 0}>
+        {stock === 0 ? 'SIN STOCK' : 'AGREGAR AL CARRITO'}
+      </button>
+    </>
+  );
+};
