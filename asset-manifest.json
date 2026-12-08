@@ -1,15 +1,15 @@
 {
   "files": {
     "main.css": "/biohackers-waller/static/css/main.7f01ec4a.chunk.css",
-    "main.js": "/biohackers-waller/static/js/main.6a79b53c.chunk.js",
-    "main.js.map": "/biohackers-waller/static/js/main.6a79b53c.chunk.js.map",
+    "main.js": "/biohackers-waller/static/js/main.c134dca3.chunk.js",
+    "main.js.map": "/biohackers-waller/static/js/main.c134dca3.chunk.js.map",
     "runtime-main.js": "/biohackers-waller/static/js/runtime-main.a855188c.js",
     "runtime-main.js.map": "/biohackers-waller/static/js/runtime-main.a855188c.js.map",
-    "static/js/2.7fe26b75.chunk.js": "/biohackers-waller/static/js/2.7fe26b75.chunk.js",
-    "static/js/2.7fe26b75.chunk.js.map": "/biohackers-waller/static/js/2.7fe26b75.chunk.js.map",
+    "static/js/2.a60a29f8.chunk.js": "/biohackers-waller/static/js/2.a60a29f8.chunk.js",
+    "static/js/2.a60a29f8.chunk.js.map": "/biohackers-waller/static/js/2.a60a29f8.chunk.js.map",
     "index.html": "/biohackers-waller/index.html",
     "static/css/main.7f01ec4a.chunk.css.map": "/biohackers-waller/static/css/main.7f01ec4a.chunk.css.map",
-    "static/js/2.7fe26b75.chunk.js.LICENSE.txt": "/biohackers-waller/static/js/2.7fe26b75.chunk.js.LICENSE.txt",
+    "static/js/2.a60a29f8.chunk.js.LICENSE.txt": "/biohackers-waller/static/js/2.a60a29f8.chunk.js.LICENSE.txt",
     "static/media/index.css": "/biohackers-waller/static/media/wallpaperphone.947b1183.gif",
     "static/media/camrobot1.c1f627f5.gif": "/biohackers-waller/static/media/camrobot1.c1f627f5.gif",
     "static/media/camrobot2.2a22359a.gif": "/biohackers-waller/static/media/camrobot2.2a22359a.gif",
@@ -20,8 +20,8 @@
   },
   "entrypoints": [
     "static/js/runtime-main.a855188c.js",
-    "static/js/2.7fe26b75.chunk.js",
+    "static/js/2.a60a29f8.chunk.js",
     "static/css/main.7f01ec4a.chunk.css",
-    "static/js/main.6a79b53c.chunk.js"
+    "static/js/main.c134dca3.chunk.js"
   ]
 }
