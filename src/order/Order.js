@@ -1,4 +1,5 @@
 import React, { useState, useContext, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { CarritoContext } from './../context/ContextoCarrito';
 import { database, docIdFieldPath } from './../firebase/Firebase';
 import { BuyerForm } from './../screens/BuyerForm/BuyerForm';
@@ -67,7 +68,7 @@ export const Order = ({ totalPrice }) => {
         </div>
       </div>
 
-      {open && (
+      {open && createPortal(
         <div className="modal-bg" onClick={(e) => { if (e.target === e.currentTarget && estado !== 'enviando') cerrar(); }}>
           <div className="modal pixel-frame" role="dialog" aria-modal="true" aria-labelledby="orden-titulo">
             <div className="modal-head">
@@ -93,7 +94,8 @@ export const Order = ({ totalPrice }) => {
             )}
             {estado === 'error' && <p style={{ color: 'var(--muted)', lineHeight: 1.6 }}>NO SE PUDO REGISTRAR LA ORDEN EN LA BASE DE DATOS. VOLVÉ A INTENTAR MÁS TARDE.</p>}
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );
