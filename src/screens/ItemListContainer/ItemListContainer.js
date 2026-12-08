@@ -1,58 +1,53 @@
-import React, { useEffect, useState } from 'react';
-import { useParams, Redirect } from 'react-router-dom';
+import React, { useEffect, useState, useCallback } from 'react';
+import { useParams, Link } from 'react-router-dom';
 import CamBot1 from './../../img/camrobot1.gif';
 import CamBot2 from './../../img/camrobot2.gif';
-import { ItemListContainerStyles } from './ItemListContainerStyles'
 import { ItemList } from './components/ItemList/ItemList';
-import { database } from './../../firebase/Firebase'
-import { makeStyles } from '@material-ui/core';
+import { database } from './../../firebase/Firebase';
+import { useTypewriter } from '../../hooks/useTypewriter';
+import { Loading, OfflineState } from '../../components/States/States';
 
-const useStyles = makeStyles((theme) => ItemListContainerStyles(theme));
-
+const BIENVENIDA = 'BIENVENIDOS A LA PRIMERA TIENDA DE PRODUCTOS BIOTECNOLÓGICOS DE ARGENTINA 2045';
 
 export const ItemListContainer = () => {
+  const { category } = useParams();
+  const [productos, setProductos] = useState(null);
+  const [error, setError] = useState(null);
+  const texto = useTypewriter(BIENVENIDA);
 
-    const classes = useStyles();
+  const cargar = useCallback(() => {
+    setProductos(null);
+    setError(null);
+    const col = database.collection('productos');
+    const query = category ? col.where('category', '==', category) : col;
+    query.get()
+      .then((res) => setProductos(res.docs.map((doc) => ({ id: doc.id, ...doc.data() }))))
+      .catch((e) => setError(e && e.code ? e.code : 'unknown'));
+  }, [category]);
 
-    const [productosAMostrar, setProductosAMostrar] = useState([]);
+  useEffect(() => { cargar(); }, [cargar]);
 
-    const { category } = useParams();
+  return (
+    <section>
+      <div className="welcome">
+        <img src={CamBot1} alt="" />
+        <div className="welcome-text pixel-frame">
+          <h2 aria-label={BIENVENIDA}>{texto}<span className="cursor" aria-hidden="true" /></h2>
+        </div>
+        <img src={CamBot2} alt="" />
+      </div>
 
+      <nav className="filters" aria-label="Categorías">
+        <Link to="/" className={`chip8${!category ? ' on' : ''}`}>TODO</Link>
+        <Link to="/category/tangibles" className={`chip8${category === 'tangibles' ? ' on' : ''}`}>TANGIBLES</Link>
+        <Link to="/category/intangibles" className={`chip8${category === 'intangibles' ? ' on' : ''}`}>INTANGIBLES</Link>
+      </nav>
 
-    useEffect(() => {
-        const productosCollection = database.collection("productos");
-        let filtroProductos;
-        if (category !== undefined && category !== null) {
-            filtroProductos = productosCollection.where('category', '==', category).get();
-        } else {
-            filtroProductos = productosCollection.get();
-        }
-
-        filtroProductos.then((response) => {
-            let filtrar = [];
-            response.forEach((doc) => {
-                filtrar.push({ id: doc.id, ...doc.data() });
-            });
-            setProductosAMostrar(filtrar)
-        }).catch(() => <Redirect to={'/error404'} />)
-    }, [category]);
-
-    return (
-        <section>
-            <div className={classes.row}>
-                <img src={CamBot1} className={classes.cambot} alt='Cambot' />
-                <h3 className={classes.bienvenida}>BIENVENIDOS A LA PRIMERA TIENDA DE PRODUCTOS BIOTECNOLOGICOS DE ARGENTINA 2045</h3>
-                <img src={CamBot2} className={classes.cambot} alt='Cambot' />
-            </div>
-            <div className={classes.container}>
-                {productosAMostrar.length === 0 ? (
-                    <h1 className={classes.loading}>CARGANDO...</h1>
-                ) : (
-                    <div container className={classes.items}>
-                        <ItemList productos={productosAMostrar} />
-                    </div>
-                )}
-            </div>
-        </section>
-    );
-}
+      {error ? <OfflineState code={error} onRetry={cargar} />
+        : productos === null ? <Loading />
+          : productos.length === 0 ? (
+            <div className="state pixel-frame"><h2>SIN PRODUCTOS EN ESTA CATEGORÍA</h2><p>EL LABORATORIO ESTÁ FABRICANDO NUEVOS IMPLANTES.</p></div>
+          ) : <ItemList productos={productos} />}
+    </section>
+  );
+};

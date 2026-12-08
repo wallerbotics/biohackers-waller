@@ -1,52 +1,62 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useContext, useEffect, useRef, useState } from 'react';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import ChicaVR from './../../img/chicavr.gif';
-import { NavbarStyles } from './NavbarStyles'
-import { makeStyles } from '@material-ui/core';
-import Menu from '@material-ui/core/Menu';
-import MenuItem from '@material-ui/core/MenuItem';
+import { CarritoContext } from '../../context/ContextoCarrito';
 
-
-const useStyles = makeStyles((theme) => NavbarStyles(theme));
+const CATEGORIAS = [
+  { slug: 'tangibles', label: 'TANGIBLES' },
+  { slug: 'intangibles', label: 'INTANGIBLES' },
+];
 
 export default function Navbar() {
+  const [open, setOpen] = useState(false);
+  const [drop, setDrop] = useState(false);
+  const { productosQuantity } = useContext(CarritoContext);
+  const location = useLocation();
+  const navRef = useRef(null);
 
-    const classes = useStyles();
+  useEffect(() => { setOpen(false); setDrop(false); }, [location]);
 
-    const tangibles = 'tangibles';
-    const intangibles = 'intangibles';
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') { setOpen(false); setDrop(false); } };
+    const onClick = (e) => { if (navRef.current && !navRef.current.contains(e.target)) { setOpen(false); setDrop(false); } };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('click', onClick);
+    return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('click', onClick); };
+  }, []);
 
-    const [anchorEl, setAnchorEl] = useState(false);
+  return (
+    <header className={`nav${open ? ' open' : ''}`} ref={navRef}>
+      <div className="nav-inner">
+        <Link to="/" className="brand" aria-label="Biohackers, ir al inicio">
+          <img src={ChicaVR} alt="" />
+          <div className="brand-text">
+            <h1 className="glitch" data-text="BIOHACKERS">BIOHACKERS</h1>
+            <p className="tagline">E-COMMERCE TRANSHUMANISTA</p>
+          </div>
+        </Link>
 
-    const handleClick = (e) => {
-        setAnchorEl(e.currentTarget);
-    };
+        <button className="burger" type="button" aria-label={open ? 'Cerrar menú' : 'Abrir menú'} aria-expanded={open} aria-controls="menu" onClick={() => setOpen(!open)}>
+          <i /><i /><i />
+        </button>
 
-    const handleClose = () => {
-        setAnchorEl(false);
-    };
-
-    return (
-        <header>
-            <nav className={classes.navbar}>
-                <div className={classes.brandingStyle}>
-                    <Link to={`/biohackers-waller`}><img src={ChicaVR} className={classes.logo} alt='' /></Link>
-                    <div className={classes.tituloysubtitulo}>
-                        <h1 className={classes.titulo}>BIOHACKERS</h1>
-                        <h2 className={classes.subtitulo}>E-COMMERCE TRANSHUMANISTA</h2>
-                    </div>
-                </div>
-                <ul className={classes.menu}>
-                    <Link to={`/biohackers-waller`}><li className={classes.navItem}>HOME</li></Link>
-                    <li className={classes.navItem} onClick={handleClick}>PRODUCTOS</li>
-                    <Menu className={classes.dropdown} anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={handleClose}>
-                        <MenuItem className={classes.menuItem} onClick={handleClose}><Link to={`/category/${tangibles}`} className={classes.subItem}>TANGIBLES</Link></MenuItem>
-                        <MenuItem className={classes.menuItem} onClick={handleClose}><Link to={`/category/${intangibles}`} className={classes.subItem}>INTANGIBLES</Link></MenuItem>
-                    </Menu>
-                    <Link to={`/carrito`}><li className={classes.navItem}>CARRITO</li></Link>
-                </ul>
-            </nav>
-        </header>
-    );
+        <ul className="menu" id="menu">
+          <li><NavLink exact to="/" activeClassName="active">HOME</NavLink></li>
+          <li className={`dropdown${drop ? ' open' : ''}`}>
+            <button className="link" type="button" aria-expanded={drop} onClick={() => setDrop(!drop)}>PRODUCTOS ▾</button>
+            <div className="dropdown-panel pixel-frame">
+              {CATEGORIAS.map((c) => (
+                <NavLink key={c.slug} to={`/category/${c.slug}`} activeClassName="active">{c.label}</NavLink>
+              ))}
+            </div>
+          </li>
+          <li>
+            <NavLink to="/carrito" activeClassName="active">
+              CARRITO{productosQuantity > 0 && <span className="cart-count">{productosQuantity}</span>}
+            </NavLink>
+          </li>
+        </ul>
+      </div>
+    </header>
+  );
 }
-
